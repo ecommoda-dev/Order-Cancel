@@ -1,9 +1,19 @@
 // ══════════════════════════════════════════════════════
 // EcomModa — Order Cancel Tool Worker
-// TOOL_VERSION: v2.13.1  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
+// TOOL_VERSION: v2.14.0  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
 // skills: worker-builder v3.8.0 · html-builder v6.0.0 · constants v3.1.0 ·
-//         shopify-graphql-helper v1.0.0 · order-lifecycle v1.2.0 — 24-09-2026
+//         shopify-graphql-helper v1.0.0 · order-lifecycle v1.17.0 — 14-12-2026
 ////
+// CHANGELOG v2.14.0:
+//   🟡 [إصلاح] صف `metafields_change` بتاع الأداة بقى بنفس شكل `order_status`
+//       وباقي الكتّاب: `extra.sourceTool = 'order_cancel'` + `metafieldKey` +
+//       `newValue` + `workerTimestamp` في أول مستوى. قبل كده الصف كان من غير
+//       `sourceTool`، فقاعدة 9 (order-lifecycle) كانت بتعدّيه كأنه صف Flow
+//       وبتعد الإلغاء الواحد مرتين (3,985 صف 01-09 → 14-12-2026).
+//       `source` و`orderGid` و`reasonLabel` و`metafield{}` فضلوا زي ما هم
+//       (توافق رجوعي)، و`employee` و`value_before`/`value_after` ما اتغيّروش.
+//       الصفوف القديمة بتتصحّح بـ UPDATE واحد — `fix-order-cancel-sourcetool.sql`.
+//
 // CHANGELOG v2.13.1:
 //   🟢 [مراقبة] استبدال `check-log-values.mjs` بالنسخة المصلَّحة (v3.1) —
 //       بتمسك object shorthand (`{ tool, type }`) و`['type']:` محسوب و
@@ -290,7 +300,7 @@
 // §CONSTANTS
 // ══════════════════════════════════════════════════════
 const TOOL_NAME = "order_cancel";
-const WORKER_VERSION = "2.13.1";
+const WORKER_VERSION = "2.14.0";
 const API_VERSION = "2026-01";
 
 const ALLOWED_ORIGINS = [
@@ -1284,7 +1294,16 @@ async function handleCancelOrder(request, env) {
           orderId: orderBefore.numericId, orderName: orderBefore.name,
           valueBefore: s1.statusBefore || null, valueAfter: S1_CANCELLED,
           notes: `custom.manual_status: "${s1.statusBefore || "فارغ"}" → "${S1_CANCELLED}" (من أداة إلغاء الأوردرات)`,
-          extra: { orderGid: orderId, source: TOOL_NAME, reasonLabel, metafield: s1.metafield },
+          // ⚠️ `sourceTool` + `metafieldKey` + `newValue` في أول مستوى — نفس شكل
+          // `order_status`. قاعدة 9 بتعتمد على `sourceTool` عشان تفرّق صف الأداة
+          // عن صف Flow؛ من غيره الإلغاء بيتعد مرتين. `source` فاضل للتوافق.
+          extra: {
+            sourceTool: TOOL_NAME,
+            metafieldKey: s1.metafield?.key ?? "manual_status",
+            newValue: S1_CANCELLED,
+            workerTimestamp: new Date().toISOString(),
+            orderGid: orderId, source: TOOL_NAME, reasonLabel, metafield: s1.metafield,
+          },
         });
       }
     } catch (e) {
