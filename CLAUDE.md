@@ -56,9 +56,9 @@ value_before / value_after : الحالة قبل وبعد
 workerTimestamp, orderGid, source:'order_cancel', reasonLabel, metafield{…}}` —
 نفس شكل `order_status`. 🔴 **قبل v2.14.0** الصف كان من غير `sourceTool`/
 `metafieldKey`/`newValue`، فقاعدة 9 كانت بتعدّه صف Flow والإلغاء الواحد بيتعد
-مرتين (3,985 صف 01-09 → 14-12-2026). الصفوف القديمة بتتصحّح بـ
-`fix-order-cancel-sourcetool.sql` (قرار أحمد 14-12-2026 — UPDATE مرة واحدة بعد
-نشر v2.14.0 وبعد Time Travel bookmark). ⚠️ `source` فاضل للتوافق — أي جرد لازم
+مرتين (3,985 صف 01-09 → 14-12-2026). الصفوف القديمة (3,985) اتصحّحت بـ
+`fix-order-cancel-sourcetool.sql` يوم 14-12-2026 (UPDATE مرة واحدة بعد نشر
+v2.14.0 وبعد Time Travel bookmark) — وبعده صفر صف بالشكل القديم. ⚠️ `source` فاضل للتوافق — أي جرد لازم
 يقرا `sourceTool` الأول.
 
 السبب: `ecommoda-order-lifecycle` قاعدة 9 — السجل ده هو **المصدر الوحيد** لأي
@@ -493,8 +493,8 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
 `log_value_alerts` (جدول مشترك، مفيش CREATE) جوّه `writeLog` — الأنكور
 الوحيد في الملف. البصمة اترفعت لـ`worker-builder v3.8.0`/`constants v3.1.0`
 لأنهم أول مرة يتقروا في الجلسة دي، مش لأن قاعدة اتخالفت قبل كده.)
-🔴 معلّقة: تصحيح الصفوف القديمة (`fix-order-cancel-sourcetool.sql`) — بيتشغّل
-بعد نشر v2.14.0؛ لحد ما يتشغّل الصفوف القديمة لسه بالشكل القديم.
+🔴 معلّقة: — لا شيء  (تصحيح الصفوف القديمة اتنفّذ 14-12-2026: 3,985 صف،
+Time Travel bookmark قبله `0000c435-0000000c-00005141-408c6aa47dde622f5fb032f9788cc7ac`)
 
 **البنود الكاسرة اللي اتقفلت في المطابقة دي:**
 
