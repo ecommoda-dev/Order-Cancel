@@ -6,7 +6,7 @@
 
 **بتعمل إيه:** خدمة العملاء بتلغي أوردر قبل الشحن من غير ما تدخل داشبورد شوبيفاي، مع فرض شروط تمنع الإلغاء في الحالة أو الوقت الغلط.
 **مين بيستخدمها:** خدمة العملاء (CS)
-**الإصدار:** Worker `v2.13.0` · الواجهة `v1.13.0`   ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v2.14.0` · الواجهة `v1.13.0`   ← الاتنين مستقلين، طبيعي يختلفوا
 
 ## الروابط
 
@@ -50,6 +50,16 @@ tool  : metafields_change          ← مسجّل في ecommoda-constants §7 (�
 type  : update
 value_before / value_after : الحالة قبل وبعد
 ```
+
+✅ **شكل `extra` في صف `metafields_change` (من v2.14.0):**
+`{sourceTool:'order_cancel', metafieldKey:'manual_status', newValue:'Cancelled',
+workerTimestamp, orderGid, source:'order_cancel', reasonLabel, metafield{…}}` —
+نفس شكل `order_status`. 🔴 **قبل v2.14.0** الصف كان من غير `sourceTool`/
+`metafieldKey`/`newValue`، فقاعدة 9 كانت بتعدّه صف Flow والإلغاء الواحد بيتعد
+مرتين (3,985 صف 01-09 → 14-12-2026). الصفوف القديمة بتتصحّح بـ
+`fix-order-cancel-sourcetool.sql` (قرار أحمد 14-12-2026 — UPDATE مرة واحدة بعد
+نشر v2.14.0 وبعد Time Travel bookmark). ⚠️ `source` فاضل للتوافق — أي جرد لازم
+يقرا `sourceTool` الأول.
 
 السبب: `ecommoda-order-lifecycle` قاعدة 9 — السجل ده هو **المصدر الوحيد** لأي
 KPI عن زمن الدورة أو عدد المحاولات، وكتابة ناقصة = فجوة دائمة في الأرقام دي.
@@ -455,9 +465,14 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
 | ecommoda-html-builder | v6.0.0 | v4.0.0 |
 | ecommoda-constants | v3.1.0 | v1.4.3 |
 | shopify-graphql-helper | v1.0.0 | — |
-| ecommoda-order-lifecycle | v1.2.0 | v1.1.0 |
+| ecommoda-order-lifecycle | v1.17.0 | v1.2.0 |
 
-آخر مطابقة: 01-09-2026 · `index.js` v2.9.0 · `index.html` v1.8.0
+آخر مطابقة: 14-12-2026 · `index.js` v2.14.0 · `index.html` v1.13.0
+(تعديل 14-12-2026 على `index.js` v2.14.0 — إصلاح شكل صف `metafields_change`
+(`sourceTool`/`metafieldKey`/`newValue`) بعد بلاغ ازدواج العدّ، والبصمة اترفعت
+لـ`order-lifecycle v1.17.0` اللي بتشرح الشكل القديم. الواجهة ما اتلمستش.)
+
+(المطابقة الأقدم: 01-09-2026 · `index.js` v2.9.0 · `index.html` v1.8.0)
 (تعديل 07-09-2026 على `index.js` v2.10.0 و`index.html` v1.10.0 مالمسش أي قاعدة
 من قواعد المهارات — توسيع قايمة حالات مسموح بها + رسالة مبنية من مصدر واحد.
 وتعديل 08-09-2026 على `index.js` v2.11.0 و`index.html` v1.11.0 مالمسش قاعدة كمان
@@ -478,7 +493,8 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
 `log_value_alerts` (جدول مشترك، مفيش CREATE) جوّه `writeLog` — الأنكور
 الوحيد في الملف. البصمة اترفعت لـ`worker-builder v3.8.0`/`constants v3.1.0`
 لأنهم أول مرة يتقروا في الجلسة دي، مش لأن قاعدة اتخالفت قبل كده.)
-🔴 معلّقة: — لا شيء
+🔴 معلّقة: تصحيح الصفوف القديمة (`fix-order-cancel-sourcetool.sql`) — بيتشغّل
+بعد نشر v2.14.0؛ لحد ما يتشغّل الصفوف القديمة لسه بالشكل القديم.
 
 **البنود الكاسرة اللي اتقفلت في المطابقة دي:**
 
@@ -539,10 +555,13 @@ Worker v2.9.0 والواجهة v1.8.0. الجدول الكامل بالحالة 
 البناء اشتغل، والكود المنشور اتقرا عبر MCP وفيه `WORKER_VERSION = "2.8.0"`.
 **بند ٤ اتقفل بالكامل — الاختبارين السلبي والإيجابي الاتنين عدّوا.**
 
-آخر تحديث: 24-09-2026 — استبدال `check-log-values.mjs` بالنسخة المصلَّحة v3.1
+آخر تحديث: 14-12-2026 — إصلاح شكل صف `metafields_change` (`sourceTool` +
+`metafieldKey` + `newValue`) وسكريبت تصحيح الصفوف القديمة (Worker v2.14.0)
+
+آخر تحديث سابق: 24-09-2026 — استبدال `check-log-values.mjs` بالنسخة المصلَّحة v3.1
 + تنفيذ الطبقة ٥ (الحارس الديناميكي لقيم اللوج، `ecommoda-worker-builder`
 Step 7-ج) داخل `writeLog` — مراقبة بس، صفر منطق تشغيلي اتغيّر (Worker v2.13.1)
 
-آخر تحديث سابق: 15-09-2026 — `WhatsApp-Confirmed` بقت حالة S1 مؤهّلة للإلغاء **بدون** إقرار إبلاغ المخزن (Worker v2.13.0 · الواجهة v1.13.0)
+آخر تحديث أقدم: 15-09-2026 — `WhatsApp-Confirmed` بقت حالة S1 مؤهّلة للإلغاء **بدون** إقرار إبلاغ المخزن (Worker v2.13.0 · الواجهة v1.13.0)
 
 </div>
