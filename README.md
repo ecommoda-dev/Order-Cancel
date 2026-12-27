@@ -2,7 +2,7 @@
 
 # 🚫 إلغاء الأوردرات يدويًا — EcomModa
 
-![version](https://img.shields.io/badge/version-v1.13.0-blue)
+![version](https://img.shields.io/badge/version-v1.14.0-blue)
 
 أداة داخلية بتخلّي فريق خدمة العملاء يلغي أوردر **قبل الشحن** من غير الدخول على
 داشبورد شوبيفاي — مع فرض الشروط اللي بتمنع الإلغاء في الحالة أو الوقت الغلط.
@@ -20,7 +20,8 @@
    `WhatsApp-CANCELLED` أو `Confirmed` أو `Pending Edit` أو `Ready`
 2. حالة الدفع (`displayFinancialStatus`) = `PENDING` — غير مدفوع (لسه مفيش تحصيل COD)
    أو `VOIDED` — ملغي (حجز الـ COD اتلغى، والأوردر لسه حي)
-3. حالة الشحن (`displayFulfillmentStatus`) = `UNFULFILLED` — لم يتم الشحن
+3. حالة الشحن (`displayFulfillmentStatus`) = `UNFULFILLED` — لم يتم الشحن، أو
+   `FULFILLMENT_NOT_REQUIRED` — لا يتطلب شحن — بشرط مفيش ولا fulfillment على الأوردر
 4. مفيش طلب استرجاع/استبدال مفتوح على الأوردر
 5. الأوردر مش ملغي بالفعل
 
@@ -80,7 +81,7 @@
    `custom.cancel_manual_reason`، مش مكتوبة في الكود
 4. تأكيد نهائي في نافذة منفصلة (الإجراء لا رجعة فيه)
 5. الأداة بتلغي على شوبيفاي (`restock` + السبب)، وبعدين **بتستنى الـ Job** بتاع
-   `orderCancel` (ميوتيشن غير متزامنة) بـ backoff متصاعد لحد ≈٦ ثوانٍ، وتقرا
+   `orderCancel` (ميوتيشن غير متزامنة) بـ backoff متصاعد لحد ≈١٢ ثانية، وتقرا
    الأوردر وتتأكد إن `cancelledAt` اتسجّل قبل ما تقول "تم"
 
 6. بعد ما الإلغاء يتأكد: بتحدّث **حالة الأوردر S1** (`custom.manual_status`)
@@ -136,8 +137,8 @@
 ## الملفات
 
 ```
-index.js        Worker v2.13.0 — Cloudflare Workers + D1 + Shopify Admin GraphQL
-index.html      الواجهة v1.13.0 — صفحة واحدة على GitHub Pages
+index.js        Worker v2.15.0 — Cloudflare Workers + D1 + Shopify Admin GraphQL
+index.html      الواجهة v1.14.0 — صفحة واحدة على GitHub Pages
 wrangler.toml   اسم الـ Worker + D1 binding + SHOP_DOMAIN
 CLAUDE.md       قواعد الأداة وفخاخها والمسائل المفتوحة
 SKILL-FIXES.md  إصلاحات مطلوبة في المهارات، مستخرَجة من شغل الأداة دي
@@ -159,6 +160,8 @@ SKILL-FIXES.md  إصلاحات مطلوبة في المهارات، مستخرَ
 لو اتضاف ملف جديد الـ Worker بيعتمد عليه، **لازم يتضاف للقائمة** وإلا
 الـ Worker يتجمّد على نسخته القديمة بلا أي رسالة.
 
-آخر تحديث: 15-09-2026 — `WhatsApp-Confirmed` بقت حالة مؤهّلة للإلغاء (Worker v2.13.0 · الواجهة v1.13.0)
+آخر تحديث: 27-12-2026 — تحضير Admin API 2026-10: gate الشحن بيقبل `FULFILLMENT_NOT_REQUIRED` من غير fulfillments + مهلة تأكيد ≈١٢ ث + شيل `userErrors` من `orderCancel` (Worker v2.15.0 · الواجهة v1.14.0)
+
+آخر تحديث سابق: 15-09-2026 — `WhatsApp-Confirmed` بقت حالة مؤهّلة للإلغاء (Worker v2.13.0 · الواجهة v1.13.0)
 
 </div>

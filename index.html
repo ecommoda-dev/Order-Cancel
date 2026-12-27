@@ -830,6 +830,17 @@ body {
         <div class="cl-version-block">
           <div class="cl-version-row">
             <span class="cl-ver-badge" id="clLatestVerBadge"></span>
+            <span class="cl-ver-date">27-12-2026</span>
+          </div>
+          <ul class="cl-items">
+            <li class="cl-item"><span class="cl-tag change">تغيير</span><span><b>حالة الشحن <code>لا يتطلب شحن (FULFILLMENT_NOT_REQUIRED)</code> بقت مؤهّلة للإلغاء — بشرط مفيش ولا شحنة متسجّلة على الأوردر</b>. على نسخة شوبيفاي الجديدة (Admin API 2026-10) الأوردر اللي اتشالت كل أصنافه بتعديل الأوردر بيرجّع الحالة دي بدل <code>لم يتم الشحن</code>، والأداة كانت هترفضه. الأوردر اللي اتشحن فعلاً لسه مرفوض زي ما هو (Worker v2.15.0)</span></li>
+            <li class="cl-item"><span class="cl-tag fix">إصلاح</span><span><b>مهلة تأكيد الإلغاء بقت ≈١٢ ثانية بدل ≈٦</b> — على النسخة الجديدة شوبيفاي بتسجّل تاريخ الإلغاء بعد ٦–١٠ ثواني، فالإلغاء الناجح كان ممكن يظهر أصفر "لسه قيد التأكيد". ورسالة واضحة بالعربي لو شوبيفاي رفضت الإلغاء بسبب شحنة مفتوحة أو طلب استرجاع على الأوردر (Worker v2.15.0)</span></li>
+          </ul>
+        </div>
+
+        <div class="cl-version-block">
+          <div class="cl-version-row">
+            <span class="cl-ver-badge old">v1.13.0</span>
             <span class="cl-ver-date">15-09-2026</span>
           </div>
           <ul class="cl-items">
@@ -959,7 +970,7 @@ body {
             <ol>
               <li>حالة الأوردر S1 (manual_status) لازم تكون <code>New Order</code> أو <code>WhatsApp-Confirmed</code> أو <code>WhatsApp-CANCELLED</code> أو <code>Confirmed</code> أو <code>Pending Edit</code> أو <code>Ready</code> — <code>Pending Edit</code> اتضافت في Worker v2.10.0 (قرار أحمد 07-09-2026): الحالة معناها إن صنف طلع مش متوفر وقت التجهيز واتخصم من الأوردر وخدمة العملاء بتتابع العميل، فلو رفض التعديل يبقى الإلغاء هو النهاية الطبيعية للحالة. و<code>WhatsApp-CANCELLED</code> اتضافت في Worker v2.11.0 (قرار أحمد 08-09-2026): أتمتة الواتساب ألغت الأوردر مبدئيًا وخدمة العملاء بتتأكد من السبب قبل التثبيت، فالإلغاء اليدوي هو الخطوة اللي الحالة مستنياها. و<code>WhatsApp-Confirmed</code> اتضافت في Worker v2.13.0 (قرار أحمد 15-09-2026): أتمتة الواتساب أكّدت الأوردر مبدئيًا بس خدمة العملاء لسه لازم تراجع العنوان والتليفون قبل ما تحوّلها لـ <code>Confirmed</code> نهائيًا</li>
               <li>حالة الدفع (displayFinancialStatus) لازم تكون <code>PENDING</code> — غير مدفوع (لسه ملهوش تحصيل COD) — أو <code>VOIDED</code> — ملغي، وهي اتضافت في Worker v2.12.0 (قرار أحمد 10-09-2026): تعديل الأوردر اللي بيشيل كل الأصناف (أو بيودّي الإجمالي لصفر) بيخلّي شوبيفاي تعمل <b>void</b> للـ transaction بتاعة الـ COD تلقائيًا، فالأوردر بيفضل <b>حي ومحتاج إلغاء</b> وحالة دفعه <code>VOIDED</code>. مفيش خطر فلوس: <b>void</b> معناها الحجز اتلغى مش اتحصّل. ⚠️ ولأن <code>VOIDED</code> هي كمان حالة الدفع بتاعة أوردر <b>اتلغى خلاص</b>، اللي بيفرّق بين الاتنين هو شرط رقم <b>٥</b> تحت (<code>cancelledAt</code>) — مش حالة الدفع</li>
-              <li>حالة الشحن (displayFulfillmentStatus) لازم تكون <code>UNFULFILLED</code> — لم يتم الشحن. الشرط ده مضاف في Worker v2.3.0: حسب <code>ecommoda-order-lifecycle</code> قاعدة 2، إلغاء أوردر متشحن بيتصنّف <b>RTO</b> في كل تقارير الستاك مش إلغاء — رقم تاني تمامًا. وقاعدة 5 بتقول إن <code>Ready + Fulfilled</code> وضع شرعي (محاولة تسليم مُعادة)، يعني حالة S1 لوحدها ما كانتش بتمنع الحالة دي</li>
+              <li>حالة الشحن (displayFulfillmentStatus) لازم تكون <code>UNFULFILLED</code> — لم يتم الشحن — أو <code>FULFILLMENT_NOT_REQUIRED</code> — لا يتطلب شحن — <b>بشرط مفيش ولا fulfillment متسجّل على الأوردر</b> (Worker v2.15.0 — على Admin API 2026-10 الأوردر اللي اتشالت كل بنوده بـ orderEdit بيرجّع الحالة دي بدل <code>UNFULFILLED</code>). الشرط ده مضاف في Worker v2.3.0: حسب <code>ecommoda-order-lifecycle</code> قاعدة 2، إلغاء أوردر متشحن بيتصنّف <b>RTO</b> في كل تقارير الستاك مش إلغاء — رقم تاني تمامًا. وقاعدة 5 بتقول إن <code>Ready + Fulfilled</code> وضع شرعي (محاولة تسليم مُعادة)، يعني حالة S1 لوحدها ما كانتش بتمنع الحالة دي</li>
               <li>مفيش أي طلب استرجاع/استبدال مفتوح على الأوردر — ده مستحيل عمليًا في المراحل دي أصلًا (S2 بيتفعّل بس بعد Delivered)، وشوبيفاي نفسها بترفض الإلغاء لو فيه return شغّال</li>
               <li>مفيش الأوردر ملغي بالفعل</li>
             </ol>
@@ -988,7 +999,7 @@ body {
               <tr><th>الإجراء</th><th>الشرط</th></tr>
               <tr><td>إلغاء الأوردر على شوبيفاي + <code>restock</code></td><td>الشروط الخمسة كلها متحققة + الإقرار (لو Confirmed/Pending Edit/Ready)</td></tr>
               <tr><td>كتابة <code>custom.cancel_manual_reason</code></td><td>بعد قبول ميوتيشن الإلغاء مباشرةً</td></tr>
-              <tr><td>انتظار الـ Job + تأكيد <code>cancelledAt</code></td><td>backoff متصاعد لحد ≈٦ ثوانٍ</td></tr>
+              <tr><td>انتظار الـ Job + تأكيد <code>cancelledAt</code></td><td>backoff متصاعد لحد ≈١٢ ثانية (Worker v2.15.0)</td></tr>
               <tr><td>تحديث <code>custom.manual_status</code> = <code>Cancelled</code></td><td><b>بعد التأكيد بس</b>، والانتقال لازم يكون شرعي (<code>New Order</code>/<code>Confirmed</code>/<code>Ready</code>… → <code>Cancelled</code>)</td></tr>
               <tr><td>صف D1: <code>order_cancel</code> / <code>cancel</code></td><td>دايمًا (ناجح أو فاشل — الفاشل بـ <code>cancel_failed</code>)</td></tr>
               <tr><td>صف D1: <code>metafields_change</code> / <code>update</code></td><td>بس لو حالة S1 اتغيّرت فعلاً — بالقيمة قبل وبعد</td></tr>
@@ -1061,7 +1072,7 @@ body {
               <li><b>سقف التصدير بيتحدّد في الـ Worker (<code>LOG_EXPORT_MAX</code>).</b> لو المطابق للفلاتر أكتر، الملف بيتقص — والأداة بتقول كده صراحةً في بانر فوق الجدول بالرقمين (اتصدّر كام من أصل كام). الرقم جاي من الـ Worker (<code>cap</code> · <code>total</code> · <code>truncated</code>) مش متخمّن في الواجهة</li>
               <li><b>حالة S1 بتتكتب بعد التأكيد بس.</b> لو الإلغاء رجع أصفر (مش مؤكَّد)، الحالة ما بتتكتبش — "S1 = Cancelled" لازم توصف إلغاء حصل فعلاً. فيه Flow على شوبيفاي بيكتبها كمان بعد ~15 ثانية، فالحالة مش بتضيع</li>
               <li>فشل تحديث S1 <b>مايلغيش</b> إن الأوردر اتلغى — النتيجة بتبقى ⚠ أصفر وسطر "ما تم فعليًا" بيقول إيه اللي تم وإيه اللي فشل</li>
-              <li>نتيجة "تم بس لسه قيد التأكيد" (⚠) معناها إن الـ Worker استنى الـ Job بتاع <code>orderCancel</code> لمدة ≈٦ ثوانٍ (backoff متصاعد 400→2200ms) و<code>cancelledAt</code> لسه ما اتسجّلش. دي <b>"ما قدرناش نتأكد"</b> — مش "تم" ومش "فشل". الـ Job بيكمل لوحده في الغالب، فالبانر فيه زرار <code>recheckCancelStatus()</code> بيعيد القراءة ويحوّله لأخضر لو اتأكد. لو فضلت صفرا بعد كذا محاولة، افتح الأوردر في شوبيفاي</li>
+              <li>نتيجة "تم بس لسه قيد التأكيد" (⚠) معناها إن الـ Worker استنى الـ Job بتاع <code>orderCancel</code> لمدة ≈١٢ ثانية (backoff متصاعد 400→3000ms — من Worker v2.15.0) و<code>cancelledAt</code> لسه ما اتسجّلش. دي <b>"ما قدرناش نتأكد"</b> — مش "تم" ومش "فشل". الـ Job بيكمل لوحده في الغالب، فالبانر فيه زرار <code>recheckCancelStatus()</code> بيعيد القراءة ويحوّله لأخضر لو اتأكد. لو فضلت صفرا بعد كذا محاولة، افتح الأوردر في شوبيفاي</li>
               <li>سطر الدولة (Egypt) متشال من عنوان الشحن عمدًا — كل الأوردرات محلية والسطر ما بيضيفش معلومة. لو اتفتح بيع دولي، السطر لازم يرجع</li>
               <li>الـ chips مبنية على 4 مصادر مختلفة: ميتافيلد <code>custom.manual_status</code> (S1) · <code>displayFinancialStatus</code> · <code>displayFulfillmentStatus</code> · مصفوفة <code>returns</code> — التلاتة الأخيرة من شوبيفاي مباشرة</li>
             </ul>
@@ -1158,7 +1169,7 @@ body {
 // ══════════════════════════════════════════════════════════════
 // §CONFIG
 // ══════════════════════════════════════════════════════════════
-const TOOL_VERSION = 'v1.13.0';
+const TOOL_VERSION = 'v1.14.0';
 
 // أقل نسخة Worker الواجهة دي بتشتغل معاها. الصفحة معتمدة على
 // get_logs_count / get_logs_export (اتضافوا في Worker v2.5.0) — فده الحد الأدنى.
@@ -1624,6 +1635,7 @@ const FULFILLMENT_STATUS_AR = {
   UNFULFILLED: 'لم يتم الشحن', PARTIALLY_FULFILLED: 'تم شحن جزء منه', FULFILLED: 'تم الشحن',
   RESTOCKED: 'رجع للمخزن', ON_HOLD: 'موقوف مؤقتًا', SCHEDULED: 'مجدول للشحن',
   IN_PROGRESS: 'جارٍ التجهيز للشحن', OPEN: 'مفتوح', PENDING_FULFILLMENT: 'في انتظار الشحن',
+  FULFILLMENT_NOT_REQUIRED: 'لا يتطلب شحن',
 };
 
 // الحالات اللي الأوردر فيها بيبقى اتأكد/اتجهّز فعلاً — لازم إقرار إن الشحن/المخزن
@@ -1693,7 +1705,7 @@ function renderOrderCard(order, reasons) {
   const allowedFinText = allowedFin
     .map(st => `${FINANCIAL_STATUS_AR[st] || st} (${st})`).join(' / ');
   if (!order.canCancelByFinancialStatus) failReasons.push(`حالة الدفع "${finLabel}" — المسموح: ${allowedFinText}`);
-  if (!fulfillmentOk) failReasons.push(`حالة الشحن "${fulLabel}" — المسموح: لم يتم الشحن (UNFULFILLED) فقط. الأوردر اللي اتشحن فعلاً إلغاؤه بيتسجّل RTO مش إلغاء`);
+  if (!fulfillmentOk) failReasons.push(`حالة الشحن "${fulLabel}" — المسموح: لم يتم الشحن (UNFULFILLED)، أو لا يتطلب شحن (FULFILLMENT_NOT_REQUIRED) بشرط مفيش ولا شحنة متسجّلة. الأوردر اللي اتشحن فعلاً إلغاؤه بيتسجّل RTO مش إلغاء`);
   if (order.hasOpenReturn) failReasons.push('يوجد طلب استرجاع/استبدال مفتوح على الأوردر');
 
   const addr = order.shippingAddress;
@@ -1806,7 +1818,7 @@ function onWarehouseAckChange() {
 
 // ─── §TOOL-JS::recheckCancelStatus ───
 // الحالة الصفراء معناها إن شوبيفاي ما أكّدتش الإلغاء خلال مهلة انتظار الـ Worker
-// (≈ ٦ ثوانٍ). الـ Job بيكمل لوحده في الغالب، فبدل ما الموظف يفتح شوبيفاي
+// (≈ ١٢ ثانية من Worker v2.15.0). الـ Job بيكمل لوحده في الغالب، فبدل ما الموظف يفتح شوبيفاي
 // يتأكد بنفسه، الزرار ده بيعيد قراءة الأوردر وبيحوّل البانر لأخضر لو اتأكد.
 async function recheckCancelStatus() {
   const btn = document.getElementById('recheckBtn');

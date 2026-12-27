@@ -6,7 +6,7 @@
 
 **بتعمل إيه:** خدمة العملاء بتلغي أوردر قبل الشحن من غير ما تدخل داشبورد شوبيفاي، مع فرض شروط تمنع الإلغاء في الحالة أو الوقت الغلط.
 **مين بيستخدمها:** خدمة العملاء (CS)
-**الإصدار:** Worker `v2.14.0` · الواجهة `v1.13.0`   ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v2.15.0` · الواجهة `v1.14.0`   ← الاتنين مستقلين، طبيعي يختلفوا
 
 ## الروابط
 
@@ -250,6 +250,19 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
   المتجر مابيستخدمهمش خالص (قرار أحمد، ومتأكَّد بجرد: صفر أوردر في الحالتين).
   الشرط يفضل `UNFULFILLED` حرفيًا. أي توسيع للـ Set لازم يبقى قرار صريح مكتوب
   هنا، مش تعديل صامت.
+  🔴 **التوسيع الوحيد: `FULFILLMENT_NOT_REQUIRED` بشرط صفر fulfillments — Worker
+  v2.15.0 (27-12-2026، تحضير Admin API 2026-10 — `shopify-graphql-helper` §1B-هـ).**
+  على 2026-10 أوردر مفيش عليه كمية متبقية للشحن بيرجّع FNR بدل `UNFULFILLED`:
+  (أ) **كل** أوردر ملغي قبل الشحن — وده بيترفض بـ `alreadyCancelled` (`cancelledAt`)
+  **قبل** فحص الشحن، فالترتيب ده ممنوع يتعكس؛ (ب) أوردر **مفتوح** اتشالت كل بنوده
+  بـ `orderEdit` — بالظبط حالة `VOIDED`/`Pending Edit` اللي v2.12.0 اتعملت عشانها،
+  وكانت هتترفض من غير التوسيع ده. الشرط كامل في `canCancelByFulfillment()`
+  (`UNFULFILLED` · أو FNR + `fulfillmentsCount === 0` من `fulfillments(first: 10)`).
+  ⚠️ رفض شوبيفاي نفسها («outstanding fulfillments» · «Cannot cancel an order that
+  has returns» — الأخيرة **حتى لو الـ Return مقفول**) بيتحوّل لرسالة عربي في
+  `explainCancelRejection()`. فحص `hasOpenReturn` المسبق لسه بيستبعد
+  `CLOSED`/`DECLINED`/`CANCELED` — يعني أوردر عليه Return مقفول هيبان «مؤهّل»
+  وشوبيفاي هي اللي هترفضه برسالة واضحة (ماتغيّرش هنا — خارج نطاق ترقية الإصدار).
 - ✅ **`WhatsApp-Confirmed` بقت حالة S1 مسموح الإلغاء منها — قرار أحمد 15-09-2026
   (Worker v2.13.0).** `ALLOWED_MANUAL_STATUS` بقت
   `New Order · WhatsApp-Confirmed · WhatsApp-CANCELLED · Confirmed ·
