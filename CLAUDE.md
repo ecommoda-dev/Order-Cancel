@@ -6,7 +6,7 @@
 
 **بتعمل إيه:** خدمة العملاء بتلغي أوردر قبل الشحن من غير ما تدخل داشبورد شوبيفاي، مع فرض شروط تمنع الإلغاء في الحالة أو الوقت الغلط.
 **مين بيستخدمها:** خدمة العملاء (CS)
-**الإصدار:** Worker `v2.15.0` · الواجهة `v1.14.0`   ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v2.16.0` · الواجهة `v1.14.0` · Shopify Admin API `2026-10`   ← الاتنين مستقلين، طبيعي يختلفوا
 
 ## الروابط
 
@@ -476,11 +476,21 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
 |---|---|---|
 | ecommoda-worker-builder | v3.8.0 | v2.0.0 |
 | ecommoda-html-builder | v6.0.0 | v4.0.0 |
-| ecommoda-constants | v3.1.0 | v1.4.3 |
-| shopify-graphql-helper | v1.0.0 | — |
+| ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) | v3.1.0 |
+| shopify-graphql-helper | v3.4.0 (§1B-ب/ج/د/هـ ترقية 2026-10 فقط — باقي البنود ماتراجعتش) | v1.0.0 |
 | ecommoda-order-lifecycle | v1.17.0 | v1.2.0 |
 
-آخر مطابقة: 14-12-2026 · `index.js` v2.14.0 · `index.html` v1.13.0
+آخر مطابقة: 27-12-2026 · `index.js` v2.16.0 · `index.html` v1.14.0
+(تعديل 27-12-2026 — ترقية Shopify Admin API `2026-01` → `2026-10` **بس**:
+v2.15.0 = الإصلاحات (gate الشحن بيقبل `FULFILLMENT_NOT_REQUIRED` + صفر fulfillments ·
+شيل `userErrors` الـ deprecated من `OrderCancelPayload` · مهلة تأكيد ≈١٢ ث · رسائل رفض
+شوبيفاي)، وv2.16.0 = تغيير `API_VERSION`. البصمة اترفعت لـ`constants v6.5.0`/
+`shopify-graphql-helper v3.4.0` على بنود الإصدار دي بس — باقي بنود المهارتين
+ماتراجعتش في الجلسة دي. الواجهة v1.14.0: نصوص/ترجمة بس، `MIN_WORKER_VERSION`
+ما اتغيّرش. مفيش حقول deprecated في الأداة (لا `barcode` ولا `fulfillableQuantity`
+ولا `paymentPending`) ومفيش `orderUpdate`.)
+
+(المطابقة اللي قبلها: 14-12-2026 · `index.js` v2.14.0 · `index.html` v1.13.0)
 (تعديل 14-12-2026 على `index.js` v2.14.0 — إصلاح شكل صف `metafields_change`
 (`sourceTool`/`metafieldKey`/`newValue`) بعد بلاغ ازدواج العدّ، والبصمة اترفعت
 لـ`order-lifecycle v1.17.0` اللي بتشرح الشكل القديم. الواجهة ما اتلمستش.)
@@ -568,7 +578,11 @@ Worker v2.9.0 والواجهة v1.8.0. الجدول الكامل بالحالة 
 البناء اشتغل، والكود المنشور اتقرا عبر MCP وفيه `WORKER_VERSION = "2.8.0"`.
 **بند ٤ اتقفل بالكامل — الاختبارين السلبي والإيجابي الاتنين عدّوا.**
 
-آخر تحديث: 14-12-2026 — إصلاح شكل صف `metafields_change` (`sourceTool` +
+آخر تحديث: 27-12-2026 — ترقية Shopify Admin API `2026-01` → `2026-10`: إصلاحات
+v2.15.0 (gate `FULFILLMENT_NOT_REQUIRED` · `orderCancel.userErrors` · مهلة التأكيد ·
+رسائل الرفض) ثم تغيير الإصدار في v2.16.0 · الواجهة v1.14.0
+
+آخر تحديث قبله: 14-12-2026 — إصلاح شكل صف `metafields_change` (`sourceTool` +
 `metafieldKey` + `newValue`) وسكريبت تصحيح الصفوف القديمة (Worker v2.14.0)
 
 آخر تحديث سابق: 24-09-2026 — استبدال `check-log-values.mjs` بالنسخة المصلَّحة v3.1

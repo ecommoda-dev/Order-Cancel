@@ -1,9 +1,14 @@
 // ══════════════════════════════════════════════════════
 // EcomModa — Order Cancel Tool Worker
-// TOOL_VERSION: v2.15.0  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
-// skills: worker-builder v3.8.0 · html-builder v6.0.0 · constants v3.1.0 ·
-//         shopify-graphql-helper v1.0.0 · order-lifecycle v1.17.0 — 14-12-2026
+// TOOL_VERSION: v2.16.0  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
+// skills: worker-builder v3.8.0 · html-builder v6.0.0 · constants v6.5.0 ·
+//         shopify-graphql-helper v3.4.0 · order-lifecycle v1.17.0 — 27-12-2026
 ////
+// CHANGELOG v2.16.0:  (27-12-2026)
+//   🟡 [تغيير] Shopify Admin API `2026-01` → `2026-10` (`API_VERSION`) —
+//       ecommoda-constants v6.5.0 §1. كل مستندات الـ GraphQL اتفحصت على schema
+//       2026-10 (probe) — الإصلاحات المطلوبة نزلت قبلها في v2.15.0.
+//
 // CHANGELOG v2.15.0:  (27-12-2026 — تحضير Admin API 2026-10، لسه شغّال على 2026-01)
 //   🟡 [تنظيف] `orderCancel` كانت بتطلب `userErrors` جنب `orderCancelUserErrors` —
 //       الحقل ده **deprecated** في `OrderCancelPayload` على 2026-10 (لسه موجود — اتأكد
@@ -318,8 +323,8 @@
 // §CONSTANTS
 // ══════════════════════════════════════════════════════
 const TOOL_NAME = "order_cancel";
-const WORKER_VERSION = "2.15.0";
-const API_VERSION = "2026-01";
+const WORKER_VERSION = "2.16.0";
+const API_VERSION = "2026-10";
 
 const ALLOWED_ORIGINS = [
   "https://ecommoda-dev.github.io",
