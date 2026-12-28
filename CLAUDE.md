@@ -6,7 +6,7 @@
 
 **بتعمل إيه:** خدمة العملاء بتلغي أوردر قبل الشحن من غير ما تدخل داشبورد شوبيفاي، مع فرض شروط تمنع الإلغاء في الحالة أو الوقت الغلط.
 **مين بيستخدمها:** خدمة العملاء (CS)
-**الإصدار:** Worker `v2.16.0` · الواجهة `v1.14.0` · Shopify Admin API `2026-10`   ← الاتنين مستقلين، طبيعي يختلفوا
+**الإصدار:** Worker `v2.17.0` · الواجهة `v1.14.0` · Shopify Admin API `2026-10`   ← الاتنين مستقلين، طبيعي يختلفوا
 
 ## الروابط
 
@@ -27,11 +27,11 @@
 |---|---|
 | `lookup_order` | بحث بالرقم/`#`الرقم/**الـ Order ID الطويل**/رابط الأدمن + قائمة أسباب الإلغاء الحية |
 | `cancel_order` | إلغاء + restock + كتابة السبب + انتظار الـ Job والتحقق من `cancelledAt` + **تحديث حالة S1 لـ `Cancelled`** |
-| `diag` | فحص صلاحيات شوبيفاي (`write_orders` · `read_returns` · `write_returns`) |
+| `diag` | فحص صلاحيات شوبيفاي (`write_orders` · `read_returns` · `write_returns`) + من v2.17.0 `checks[]` (إضافة): تطبيق شوبيفاي (Custom App) · شوبيفاي API version (المطلوب · الفعلي) · `throttleStatus` · `actualQueryCost` |
 | `get_config` | رقم نسخة الـ Worker — الواجهة بتقارنه بنسختها |
 | `get_employees` | قائمة الموظفين النشطين — شاشة الدخول |
 | `check_employee` · `register_pin` · `verify_employee` · `log_logout` | Universal D1 Auth |
-| `get_logs` | صفحة من السجل (100 صف) — فلترة server-side: موظفين · أنواع · **أسباب** · بحث · فترة |
+| `get_logs` | صفحة من السجل (100 صف) — فلترة server-side: موظفين · أنواع · **أسباب** · بحث · فترة · ترتيب اختياري `sortBy` (`date`·`time`·`employee`·`orderName`·`type`·`result`·`reason`) + `sortDir` (`asc`/`desc`) من v2.17.0 — من غيرهم أو بقيمة برّه القايمة = `timestamp DESC, id DESC` |
 | `get_logs_count` | عدد الصفوف المطابقة — شبشة "النتائج" + الترقيم |
 | `get_logs_export` | كل المطابق لحد 2000 صف + `cap`/`total`/`truncated` — للتصدير بس |
 | `get_log_reasons` | أسباب الإلغاء الموجودة في السجل (`DISTINCT` من D1) — بتملا فلتر "سبب الإلغاء" |
@@ -474,13 +474,21 @@ custom.manual_status     : "Cancelled" بعد 15 ثانية    ← مش من ا�
 
 | المهارة | الإصدار وقت آخر تعديل | كانت |
 |---|---|---|
-| ecommoda-worker-builder | v3.8.0 | v2.0.0 |
+| ecommoda-worker-builder | v4.6.1 | v3.8.0 |
 | ecommoda-html-builder | v6.0.0 | v4.0.0 |
 | ecommoda-constants | v6.5.0 (§1 API Version فقط — باقي البنود ماتراجعتش) | v3.1.0 |
 | shopify-graphql-helper | v3.4.0 (§1B-ب/ج/د/هـ ترقية 2026-10 فقط — باقي البنود ماتراجعتش) | v1.0.0 |
 | ecommoda-order-lifecycle | v1.17.0 | v1.2.0 |
 
-آخر مطابقة: 27-12-2026 · `index.js` v2.16.0 · `index.html` v1.14.0
+آخر مطابقة: 28-12-2026 · `index.js` v2.17.0 · `index.html` v1.14.0
+(تعديل 28-12-2026 — `worker-builder` v3.8.0 → v4.6.1 **بس**، صفر تعديل في منطق الإلغاء:
+`orderByClause` في `getLogs` · حراسة `limit`/`offset` · حارس `WORKER_SECRET` الغايب ·
+`getAccessToken` بـ `OAUTH_MAX_ATTEMPTS` · `extensions.cost` في `shopifyGQL` · `checks[]` في
+`diag` · `check-log-values.mjs` v3.2. بنود v4.0.0 الـ 🔴: الإصدار وgate الـ FNR اتقفلوا في
+v2.15.0/v2.16.0 · `@idempotent` و`barcode` مالهمش أثر هنا (`orderCancel` مش من الـ١٥، ومفيش
+`barcode`). الواجهة ما اتلمستش.)
+
+(المطابقة اللي قبلها: 27-12-2026 · `index.js` v2.16.0 · `index.html` v1.14.0)
 (تعديل 27-12-2026 — ترقية Shopify Admin API `2026-01` → `2026-10` **بس**:
 v2.15.0 = الإصلاحات (gate الشحن بيقبل `FULFILLMENT_NOT_REQUIRED` + صفر fulfillments ·
 شيل `userErrors` الـ deprecated من `OrderCancelPayload` · مهلة تأكيد ≈١٢ ث · رسائل رفض
@@ -578,11 +586,15 @@ Worker v2.9.0 والواجهة v1.8.0. الجدول الكامل بالحالة 
 البناء اشتغل، والكود المنشور اتقرا عبر MCP وفيه `WORKER_VERSION = "2.8.0"`.
 **بند ٤ اتقفل بالكامل — الاختبارين السلبي والإيجابي الاتنين عدّوا.**
 
-آخر تحديث: 27-12-2026 — ترقية Shopify Admin API `2026-01` → `2026-10`: إصلاحات
+آخر تحديث: 28-12-2026 — مطابقة `ecommoda-worker-builder` v4.6.1 (Worker v2.17.0): ترتيب
+سجل server-side بـ `sortBy`/`sortDir` + حراسة `limit`/`offset` + حارس `WORKER_SECRET` + retry
+لـ OAuth + تكلفة الاستعلام وسطري التطبيق والإصدار في `diag` — صفر تعديل في منطق الإلغاء
+
+آخر تحديث قبله: 27-12-2026 — ترقية Shopify Admin API `2026-01` → `2026-10`: إصلاحات
 v2.15.0 (gate `FULFILLMENT_NOT_REQUIRED` · `orderCancel.userErrors` · مهلة التأكيد ·
 رسائل الرفض) ثم تغيير الإصدار في v2.16.0 · الواجهة v1.14.0
 
-آخر تحديث قبله: 14-12-2026 — إصلاح شكل صف `metafields_change` (`sourceTool` +
+آخر تحديث أسبق: 14-12-2026 — إصلاح شكل صف `metafields_change` (`sourceTool` +
 `metafieldKey` + `newValue`) وسكريبت تصحيح الصفوف القديمة (Worker v2.14.0)
 
 آخر تحديث سابق: 24-09-2026 — استبدال `check-log-values.mjs` بالنسخة المصلَّحة v3.1
