@@ -1,9 +1,32 @@
 // ══════════════════════════════════════════════════════
 // EcomModa — Order Cancel Tool Worker
-// TOOL_VERSION: v2.14.0  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
-// skills: worker-builder v3.8.0 · html-builder v6.0.0 · constants v3.1.0 ·
-//         shopify-graphql-helper v1.0.0 · order-lifecycle v1.17.0 — 14-12-2026
+// TOOL_VERSION: v2.16.0  (كان v2.0.0 مسوّدة · المنشور على كلاودفلير كان v1.0.3)
+// skills: worker-builder v3.8.0 · html-builder v6.0.0 · constants v6.5.0 ·
+//         shopify-graphql-helper v3.4.0 · order-lifecycle v1.17.0 — 27-12-2026
 ////
+// CHANGELOG v2.16.0:  (27-12-2026)
+//   🟡 [تغيير] Shopify Admin API `2026-01` → `2026-10` (`API_VERSION`) —
+//       ecommoda-constants v6.5.0 §1. كل مستندات الـ GraphQL اتفحصت على schema
+//       2026-10 (probe) — الإصلاحات المطلوبة نزلت قبلها في v2.15.0.
+//
+// CHANGELOG v2.15.0:  (27-12-2026 — تحضير Admin API 2026-10، لسه شغّال على 2026-01)
+//   🟡 [تنظيف] `orderCancel` كانت بتطلب `userErrors` جنب `orderCancelUserErrors` —
+//       الحقل ده **deprecated** في `OrderCancelPayload` على 2026-10 (لسه موجود — اتأكد
+//       من الـ schema 27-12-2026، والـ Shopify MCP بيرفض أي استعلام فيه). اتشال من
+//       الميوتيشن، والأخطاء بتتقرا من `orderCancelUserErrors` بس (موجودة على 2026-01).
+//   🔴 [إصلاح] gate حالة الشحن (shopify-graphql-helper §1B-هـ): `UNFULFILLED` **أو**
+//       `FULFILLMENT_NOT_REQUIRED` بشرط `fulfillmentsCount === 0`. على 2026-10 الأوردر
+//       المفتوح اللي اتشالت كل بنوده بـ orderEdit (حالة `VOIDED` بتاعة v2.12.0) بيرجّع
+//       FNR وكان هيترفض. الملغي فعلاً بيترفض بـ `cancelledAt` قبل الفحص زي ما هو.
+//       `canCancelByFulfillment()` بقت المصدر الوحيد (mapOrderNode + handleCancelOrder)،
+//       ورسالة الرفض بتتبني من الـ Set (`allowedFulfillmentStatusText()`)، و
+//       `FULFILLMENT_STATUS_AR` فيها `FULFILLMENT_NOT_REQUIRED: "لا يتطلب شحن"`.
+//   🟡 [إصلاح] مهلة التحقق بعد الإلغاء ≈٦ → ≈١٢ ثانية (`VERIFY_DELAYS_MS`): على 2026-10
+//       `cancelledAt` بيتسجّل بعد ~٦–١٠ ثواني، فالسقف القديم كان هيقلب إلغاء ناجح لأصفر.
+//   🟡 [جديد] `explainCancelRejection()` — رسالة عربي واضحة لرفض شوبيفاي
+//       «outstanding fulfillments» و«Cannot cancel an order that has returns»
+//       (الرسالة الأصلية بتفضل في الآخر). مفيش retry في الحالتين.
+//
 // CHANGELOG v2.14.0:
 //   🟡 [إصلاح] صف `metafields_change` بتاع الأداة بقى بنفس شكل `order_status`
 //       وباقي الكتّاب: `extra.sourceTool = 'order_cancel'` + `metafieldKey` +
@@ -300,8 +323,8 @@
 // §CONSTANTS
 // ══════════════════════════════════════════════════════
 const TOOL_NAME = "order_cancel";
-const WORKER_VERSION = "2.14.0";
-const API_VERSION = "2026-01";
+const WORKER_VERSION = "2.16.0";
+const API_VERSION = "2026-10";
 
 const ALLOWED_ORIGINS = [
   "https://ecommoda-dev.github.io",
@@ -345,7 +368,22 @@ const ALLOWED_FINANCIAL_STATUS = new Set(["PENDING", "VOIDED"]);
 // تاني تمامًا (بضاعة اتحركت وراجعة، مش أوردر مات في المخزن). وقاعدة 5 بتقول إن
 // Ready + Fulfilled وضع شرعي (محاولة تسليم مُعادة) — يعني manual_status لوحده
 // مش كافي يمنع الحالة دي. الشرط ده هو اللي بيمنعها.
-const ALLOWED_FULFILLMENT_STATUS = new Set(["UNFULFILLED"]);
+// 🔴 من Worker v2.15.0 (تحضير Admin API 2026-10 — shopify-graphql-helper §1B-هـ):
+// أوردر مفيش عليه كمية متبقية للشحن بقى بيرجّع `FULFILLMENT_NOT_REQUIRED` بدل
+// `UNFULFILLED` — وأهمه أوردر مفتوح اتشالت كل بنوده بـ orderEdit (حالة `VOIDED`
+// اللي v2.12.0 اتعملت عشانها). الحالة دي مسموحة **بس لو مفيش ولا fulfillment
+// متسجّل على الأوردر** (`fulfillmentsCount === 0`) — الشرط ده جوّه
+// `canCancelByFulfillment()` تحت، مش في الـ Set. والملغي فعلاً (اللي برضه بيرجّع
+// FULFILLMENT_NOT_REQUIRED) بيترفض بـ `cancelledAt` **قبل** الفحص ده.
+const FULFILLMENT_NOT_REQUIRED = "FULFILLMENT_NOT_REQUIRED";
+const ALLOWED_FULFILLMENT_STATUS = new Set(["UNFULFILLED", FULFILLMENT_NOT_REQUIRED]);
+
+// gate الشحن الكامل — UNFULFILLED، أو FULFILLMENT_NOT_REQUIRED من غير أي fulfillment.
+function canCancelByFulfillment(displayFulfillmentStatus, fulfillmentsCount) {
+  if (!ALLOWED_FULFILLMENT_STATUS.has(displayFulfillmentStatus)) return false;
+  if (displayFulfillmentStatus === FULFILLMENT_NOT_REQUIRED) return fulfillmentsCount === 0;
+  return true;
+}
 
 // الحالات اللي الأوردر فيها بيبقى اتأكد أو اتجهّز في المخزن — الإلغاء فيها لازم
 // يكون مسبوق بإبلاغ مسئول الشحن/المخزن. New Order لسه ما وصلش لحد.
@@ -381,6 +419,7 @@ const FULFILLMENT_STATUS_AR = {
   IN_PROGRESS:         "جارٍ التجهيز للشحن",
   OPEN:                "مفتوح",
   PENDING_FULFILLMENT: "في انتظار الشحن",
+  FULFILLMENT_NOT_REQUIRED: "لا يتطلب شحن",
 };
 
 // نص الحالات المسموحة — بيتبني من الـ Set نفسها مش مكتوب بالإيد، عشان أي توسيع
@@ -396,6 +435,14 @@ function allowedFinancialStatusText() {
 // السبب التجاري الحقيقي بيتكتب كامل بالعربي في custom.cancel_manual_reason
 // وفي سجل D1، وهما مصدر أي تحليل لأسباب الإلغاء — مش تقارير شوبيفاي.
 const SHOPIFY_CANCEL_REASON = "OTHER";
+
+// نفس الفكرة لرسالة رفض حالة الشحن — بتتبني من الـ Set + شرط الـ fulfillments.
+function allowedFulfillmentStatusText() {
+  return Array.from(ALLOWED_FULFILLMENT_STATUS)
+    .map(st => `${FULFILLMENT_STATUS_AR[st] || st} (${st})` +
+      (st === FULFILLMENT_NOT_REQUIRED ? " بشرط مفيش أي شحنة متسجّلة على الأوردر" : ""))
+    .join(" / ");
+}
 
 // ── حالة الأوردر S1 (custom.manual_status) ──
 // النوع متأكَّد من التعريف الحي على شوبيفاي 01-09-2026: single_line_text_field،
@@ -841,6 +888,7 @@ function mapOrderNode(order) {
   const openReturns = (order?.returns?.nodes || []).filter(
     r => !["CANCELED", "DECLINED", "CLOSED"].includes(r.status)
   );
+  const fulfillmentsCount = Array.isArray(order.fulfillments) ? order.fulfillments.length : 0;
 
   return {
     id: order.id,
@@ -869,12 +917,12 @@ function mapOrderNode(order) {
     cancelManualReason,
     canCancelByManualStatus: ALLOWED_MANUAL_STATUS.has(manualStatus),
     canCancelByFinancialStatus: ALLOWED_FINANCIAL_STATUS.has(order.displayFinancialStatus),
-    canCancelByFulfillmentStatus: ALLOWED_FULFILLMENT_STATUS.has(order.displayFulfillmentStatus),
+    canCancelByFulfillmentStatus: canCancelByFulfillment(order.displayFulfillmentStatus, fulfillmentsCount),
     financialStatusAr: FINANCIAL_STATUS_AR[order.displayFinancialStatus] || "",
     fulfillmentStatusAr: FULFILLMENT_STATUS_AR[order.displayFulfillmentStatus] || "",
     hasOpenReturn: openReturns.length > 0,
     alreadyCancelled: !!order.cancelledAt,
-    fulfillmentsCount: Array.isArray(order.fulfillments) ? order.fulfillments.length : 0,
+    fulfillmentsCount,
   };
 }
 
@@ -952,9 +1000,11 @@ async function cancelOrderInShopify(env, token, { orderId, notifyCustomer, resto
     ) {
       job { id done }
       orderCancelUserErrors { field message code }
-      userErrors { field message }
     }
   }`;
+  // 🟡 `userErrors` على `OrderCancelPayload` deprecated في 2026-10 (البديل
+  // `orderCancelUserErrors`، والـ MCP بيرفض المستند اللي فيه الحقل القديم) — اتشال
+  // من الـ selection. `orderCancelUserErrors` موجودة على 2026-01 كمان.
 
   const variables = {
     orderId,
@@ -970,12 +1020,33 @@ async function cancelOrderInShopify(env, token, { orderId, notifyCustomer, resto
 
   const data = await shopifyGQL(env, token, mutation, variables, "orderCancel");
   const payload = data?.data?.orderCancel;
-  const errors = [...(payload?.orderCancelUserErrors || []), ...(payload?.userErrors || [])];
-  if (errors.length) throw new Error(errors.map(e => `${e.code ? e.code + ": " : ""}${e.message}`).join(" | "));
+  const errors = payload?.orderCancelUserErrors || [];
+  if (errors.length) {
+    const raw = errors.map(e => `${e.code ? e.code + ": " : ""}${e.message}`).join(" | ");
+    throw new Error(explainCancelRejection(raw));
+  }
 
   // Step 1B ③ — job.id لوحده مش دليل كافي. لازم نتأكد إن الـ job اتقبل على الأقل.
   if (!payload?.job?.id) throw new Error("orderCancel: شوبيفاي ما رجّعتش job — العملية مش مؤكَّدة");
   return payload.job;
+}
+
+// ─── §CANCEL::explainCancelRejection ───
+// رفض شوبيفاي نفسها (shopify-graphql-helper §1B-هـ) — الكود `INVALID` مش بيفرّق،
+// فالتعرّف بنص الرسالة. الرسالة الأصلية بتفضل في الآخر للتشخيص. مفيش retry في
+// الحالتين: ده قرار عملي مش عطل مؤقت.
+function explainCancelRejection(raw) {
+  if (/outstanding fulfillments/i.test(raw)) {
+    return "شوبيفاي رفضت الإلغاء: الأوردر عليه شحنة (fulfillment) مفتوحة — لازم الشحنة " +
+      "تتلغي الأول، وغالبًا ده RTO مش إلغاء (ecommoda-order-lifecycle قاعدة 2). " +
+      `[شوبيفاي: ${raw}]`;
+  }
+  if (/cannot cancel an order that has returns/i.test(raw)) {
+    return "شوبيفاي رفضت الإلغاء: الأوردر عليه طلب استرجاع/استبدال (Return) — حتى لو " +
+      "مقفول — والأوردر ده مايتلغيش أبدًا، مفيش طريق برمجي. " +
+      `[شوبيفاي: ${raw}]`;
+  }
+  return raw;
 }
 
 // ─── §CANCEL::writeManualStatusCancelled ───
@@ -1030,7 +1101,10 @@ async function writeManualStatusCancelled(env, token, orderId, statusBefore) {
 //
 // الحل: انتظار بـ backoff متصاعد + فحص الـ Job نفسه، وبيوقف أول ما التأكيد يحصل.
 // ⛔ مفيش `await sleep(N)` ثابت غير مشروط.
-const VERIFY_DELAYS_MS = [400, 700, 1100, 1600, 2200];   // ≈ ٦ ثوانٍ بحد أقصى
+// ⏱️ من v2.15.0 اتمدّت لـ ≈ ١٢ ثانية: على 2026-10 `cancelledAt` بيتسجّل بعد ~٦–١٠ ثواني
+// (shopify-graphql-helper §1B-هـ) — سقف الـ ٦ ثواني كان هيقلب إلغاء ناجح لأصفر.
+// الحلقة بتوقف أول ما التأكيد يحصل، فالإلغاء السريع مابيستناش أكتر.
+const VERIFY_DELAYS_MS = [400, 700, 1100, 1600, 2200, 3000, 3000];   // ≈ ١٢ ثانية بحد أقصى
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -1199,10 +1273,11 @@ async function handleCancelOrder(request, env) {
       request
     );
   }
-  if (!ALLOWED_FULFILLMENT_STATUS.has(orderBefore.displayFulfillmentStatus)) {
+  if (!orderBefore.canCancelByFulfillmentStatus) {
     return badRequest(
-      `غير مسموح بإلغاء الأوردر لأن حالة الشحن = "${orderBefore.displayFulfillmentStatus || "فارغ"}". ` +
-      `المسموح فقط: UNFULFILLED — الأوردر اللي اتشحن فعلاً إلغاؤه بيتسجّل RTO مش إلغاء ` +
+      `غير مسموح بإلغاء الأوردر لأن حالة الشحن = "${orderBefore.displayFulfillmentStatus || "فارغ"}"` +
+      `${orderBefore.fulfillmentsCount ? ` وعليه ${orderBefore.fulfillmentsCount} شحنة متسجّلة` : ""}. ` +
+      `المسموح: ${allowedFulfillmentStatusText()} — الأوردر اللي اتشحن فعلاً إلغاؤه بيتسجّل RTO مش إلغاء ` +
       `(ecommoda-order-lifecycle قاعدة 2)`,
       request
     );
