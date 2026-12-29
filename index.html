@@ -1494,6 +1494,16 @@ G.EcoTable = EcoTable;
         <div class="cl-version-block">
           <div class="cl-version-row">
             <span class="cl-ver-badge" id="clLatestVerBadge"></span>
+            <span class="cl-ver-date">29-12-2026</span>
+          </div>
+          <ul class="cl-items">
+            <li class="cl-item"><span class="cl-tag change">تغيير</span><span>الصفحة بقت محتاجة نسخة الـ Worker <code>2.17.0</code> أو أحدث (المنشورة فعلًا) — عشان ترتيب السجل من الـ Worker مايتجاهلش في صمت على نسخة أقدم</span></li>
+          </ul>
+        </div>
+
+        <div class="cl-version-block">
+          <div class="cl-version-row">
+            <span class="cl-ver-badge old">v1.15.0</span>
             <span class="cl-ver-date">28-12-2026</span>
           </div>
           <ul class="cl-items">
@@ -1724,7 +1734,7 @@ G.EcoTable = EcoTable;
               <li><code>currentEmployee</code> — { username, displayName } في الذاكرة فقط</li>
               <li><code>WORKER_URL</code> · <code>ADMIN_WORKER_URL</code> — ثوابت في §CONFIG (مش إعدادات ولا localStorage) — Standards #28</li>
               <li><code>LS_SECRET = 'order_cancel_worker_secret'</code> — المفتاح الوحيد في localStorage</li>
-              <li><code>MIN_WORKER_VERSION = '2.13.0'</code> — أقل نسخة Worker الصفحة بتشتغل معاها (الصفحة بتوصف <code>WhatsApp-Confirmed</code> كحالة S1 مسموح الإلغاء منها، وده من Worker v2.13.0؛ وقبلها حالة الدفع <code>VOIDED</code> من v2.12.0 و<code>WhatsApp-CANCELLED</code> من v2.11.0 و<code>Pending Edit</code> من v2.10.0 و<code>get_log_reasons</code> وباراميتر <code>reasons</code> من v2.8.0). <b>مالهاش علاقة بـ <code>TOOL_VERSION</code></b> — أي endpoint جديد الصفحة تعتمد عليه لازم يرفعها في نفس التسليم</li>
+              <li><code>MIN_WORKER_VERSION = '2.17.0'</code> — أقل نسخة Worker الصفحة بتشتغل معاها (ترتيب السجل من السيرفر بـ <code>sortBy</code>/<code>sortDir</code> من Worker v2.17.0؛ والصفحة بتوصف <code>WhatsApp-Confirmed</code> كحالة S1 مسموح الإلغاء منها، وده من Worker v2.13.0؛ وقبلها حالة الدفع <code>VOIDED</code> من v2.12.0 و<code>WhatsApp-CANCELLED</code> من v2.11.0 و<code>Pending Edit</code> من v2.10.0 و<code>get_log_reasons</code> وباراميتر <code>reasons</code> من v2.8.0). <b>مالهاش علاقة بـ <code>TOOL_VERSION</code></b> — أي endpoint جديد الصفحة تعتمد عليه لازم يرفعها في نفس التسليم</li>
               <li><code>currentOrder</code> — بيانات آخر أوردر اتبحث عنه. <b>بيفضل موجود طول ما إنت في خطوة النتيجة</b> (زرار "تحقق من شوبيفاي الآن" بيحتاجه)، وبيتصفّر في <code>resetToSearch()</code> — يعني عند الضغط على "إلغاء أوردر آخر؟" أو عند الـ logout</li>
               <li><code>liveCancelReasons</code> — قائمة الأسباب اللي جاية من lookup_order، بتتغيّر كل بحث</li>
               <li><code>liveAllowedS1</code> — حالات S1 المسموح الإلغاء منها زي ما الـ Worker بعتها (<code>allowedManualStatuses</code>). بتستخدم في <b>نص سبب الرفض</b> بس عشان الرسالة ما تقولش قايمة والـ Worker بيطبّق غيرها — الحكم نفسه من <code>canCancelByManualStatus</code></li>
@@ -1863,13 +1873,14 @@ G.EcoTable = EcoTable;
 // ══════════════════════════════════════════════════════════════
 // §CONFIG
 // ══════════════════════════════════════════════════════════════
-const TOOL_VERSION = 'v1.15.0';
+const TOOL_VERSION = 'v1.15.1';
 
 // أقل نسخة Worker الواجهة دي بتشتغل معاها. الصفحة معتمدة على
-// get_logs_count / get_logs_export (اتضافوا في Worker v2.5.0) — فده الحد الأدنى.
+// get_logs_count / get_logs_export (اتضافوا في Worker v2.5.0)، وترتيب السجل من
+// السيرفر sortBy/sortDir (Worker v2.17.0) — فده الحد الأدنى.
 // ⚠️ صيانة: أي endpoint جديد الصفحة تعتمد عليه → ارفع الرقم ده في نفس التسليم.
 // ⚠️ مالهاش أي علاقة بـ TOOL_VERSION — دي بتوصف أقل Worker مقبول، مش الصفحة.
-const MIN_WORKER_VERSION = '2.13.0';
+const MIN_WORKER_VERSION = '2.17.0';
 
 // الرابطين ثوابت مش أسرار ومش حقول إعدادات — html-builder Standards Changelog #28.
 // WORKER_URL من CLAUDE.md بتاع الريبو · ADMIN_WORKER_URL من ecommoda-constants §5b.
